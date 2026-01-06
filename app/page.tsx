@@ -171,7 +171,7 @@ export default async function Home({
 
                 {user?.id === post.userId && (
                   <form action={removePost}>
-                    <input type="hidden" name="id" value={post.id} />
+                    <input type="hidden" name="id" value={String(post.id)} />
                     <button className="text-gray-400 hover:text-red-500">
                       ❌
                     </button>
