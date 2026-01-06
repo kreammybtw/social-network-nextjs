@@ -51,8 +51,9 @@ export default async function Home({
     }
 
     const result = await loginUser(loginValue, password)
-    if (!result.ok || !result.user) {
-      return { error: result.error }
+
+    if (!result.ok || !result.user || result.user.id == null) {
+      return { error: result.error ?? 'Ошибка входа' }
     }
 
     await setSession(result.user.id)
@@ -100,89 +101,90 @@ export default async function Home({
   // ===== UI =====
 
   return (
-  <main className="min-h-screen bg-gray-100">
-    <div className="mx-auto max-w-4xl px-4 py-6 grid grid-cols-[240px_1fr] gap-6">
+    <main className="min-h-screen bg-gray-100">
+      <div className="mx-auto max-w-4xl px-4 py-6 grid grid-cols-[240px_1fr] gap-6">
 
-      {/* SIDEBAR */}
-      <aside className="bg-white rounded-xl p-4 h-fit">
-        <h1 className="text-xl font-bold mb-4 text-gray-900">Социальная сеть</h1>
+        {/* SIDEBAR */}
+        <aside className="bg-white rounded-xl p-4 h-fit">
+          <h1 className="text-xl font-bold mb-4 text-gray-900">
+            Социальная сеть
+          </h1>
 
-        {searchParams?.error && (
-          <p className="text-red-500 text-sm mb-3">
-            {searchParams.error}
-          </p>
-        )}
-
-        {!user && (
-          <div className="space-y-4">
-            <RegisterForm action={register} />
-            <LoginForm action={login} />
-          </div>
-        )}
-
-        {user && (
-          <div className="space-y-3">
-            <p className="text-sm text-gray-700">
-              Вы вошли как <b>{user.login}</b>
+          {searchParams?.error && (
+            <p className="text-red-500 text-sm mb-3">
+              {searchParams.error}
             </p>
+          )}
 
-            <form action={logoutAction}>
-              <button className="w-full rounded-md bg-red-500 text-white py-2">
-                Выйти
+          {!user && (
+            <div className="space-y-4">
+              <RegisterForm action={register} />
+              <LoginForm action={login} />
+            </div>
+          )}
+
+          {user && (
+            <div className="space-y-3">
+              <p className="text-sm text-gray-700">
+                Вы вошли как <b>{user.login}</b>
+              </p>
+
+              <form action={logoutAction}>
+                <button className="w-full rounded-md bg-red-500 text-white py-2">
+                  Выйти
+                </button>
+              </form>
+            </div>
+          )}
+        </aside>
+
+        {/* FEED */}
+        <section className="space-y-6">
+
+          {/* CREATE POST */}
+          {user && (
+            <form
+              action={createPost}
+              className="bg-white rounded-xl p-4 flex gap-3"
+            >
+              <input
+                name="content"
+                placeholder="Что нового?"
+                className="flex-1 text-gray-900 border rounded-md px-3 py-2"
+              />
+              <button className="bg-blue-600 text-white px-4 rounded-md">
+                Опубликовать
               </button>
             </form>
-          </div>
-        )}
-      </aside>
+          )}
 
-      {/* FEED */}
-      <section className="space-y-6">
+          {/* POSTS */}
+          {posts.map(post => (
+            <article
+              key={post.id}
+              className="bg-white rounded-xl p-4 space-y-2 text-yellow-500"
+            >
+              <div className="flex justify-between items-center">
+                <b>{post.login}</b>
 
-        {/* CREATE POST */}
-        {user && (
-          <form
-            action={createPost}
-            className="bg-white rounded-xl p-4 flex gap-3"
-          >
-            <input
-              name="content"
-              placeholder="Что нового?"
-              className="flex-1 text-gray-900 border rounded-md px-3 py-2"
-            />
-            <button className="bg-blue-600 text-white px-4 rounded-md">
-              Опубликовать
-            </button>
-          </form>
-        )}
+                {user?.id === post.userId && (
+                  <form action={removePost}>
+                    <input type="hidden" name="id" value={post.id} />
+                    <button className="text-gray-400 hover:text-red-500">
+                      ❌
+                    </button>
+                  </form>
+                )}
+              </div>
 
-        {/* POSTS */}
-        {posts.map(post => (
-          <article
-            key={post.id}
-            className="bg-white rounded-xl p-4 space-y-2 text-yellow-500"
-          >
-            <div className="flex justify-between items-center">
-              <b>{post.login}</b>
+              <p className="text-gray-800">
+                {post.content}
+              </p>
+            </article>
+          ))}
 
-              {user?.id === post.userId && (
-                <form action={removePost}>
-                  <input type="hidden" name="id" value={post.id} />
-                  <button className="text-gray-400 hover:text-red-500">
-                    ❌
-                  </button>
-                </form>
-              )}
-            </div>
-
-            <p className="text-gray-800">
-              {post.content}
-            </p>
-          </article>
-        ))}
-
-      </section>
-    </div>
-  </main>
-)
-
+        </section>
+      </div>
+    </main>
+  )
 }
