@@ -1,65 +1,188 @@
-import Image from "next/image";
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 
-export default function Home() {
+import { getProfile, updateProfile } from '@/db/profile'
+import { getPosts, addPost, deletePost } from '@/db/posts'
+import { registerUser } from '@/db/users'
+import { loginUser } from '@/db/auth'
+import { getCurrentUser, setSession, logout } from '@/lib/session'
+
+import ProfileForm from './ProfileForm'
+import RegisterForm from './RegisterForm'
+import LoginForm from './LoginForm'
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams?: { error?: string }
+}) {
+  const user = await getCurrentUser()
+  const profile = await getProfile()
+  const posts = await getPosts()
+
+  // ===== AUTH =====
+
+  async function register(formData: FormData) {
+    'use server'
+
+    const login = formData.get('login')
+    const password = formData.get('password')
+
+    if (typeof login !== 'string' || typeof password !== 'string') {
+      return { error: 'Введите логин и пароль' }
+    }
+
+    const result = await registerUser(login, password)
+    if (!result.ok) {
+      return { error: result.error }
+    }
+
+    return { ok: true }
+  }
+
+  async function login(formData: FormData) {
+    'use server'
+
+    const loginValue = formData.get('login')
+    const password = formData.get('password')
+
+    if (typeof loginValue !== 'string' || typeof password !== 'string') {
+      return { error: 'Введите логин и пароль' }
+    }
+
+    const result = await loginUser(loginValue, password)
+    if (!result.ok || !result.user) {
+      return { error: result.error }
+    }
+
+    await setSession(result.user.id)
+    redirect('/')
+  }
+
+  async function logoutAction() {
+    'use server'
+    await logout()
+    redirect('/')
+  }
+
+  // ===== POSTS =====
+
+  async function createPost(formData: FormData) {
+    'use server'
+
+    const currentUser = await getCurrentUser()
+    if (!currentUser) redirect('/?error=Войдите в аккаунт')
+
+    const content = formData.get('content')?.toString()
+    if (!content || content.trim() === '') return
+
+    await addPost(content, currentUser.id)
+    revalidatePath('/')
+  }
+
+  async function removePost(formData: FormData) {
+    'use server'
+
+    const currentUser = await getCurrentUser()
+    if (!currentUser) redirect('/')
+
+    const id = Number(formData.get('id'))
+    const post = posts.find(p => p.id === id)
+
+    if (!post || post.userId !== currentUser.id) {
+      redirect('/')
+    }
+
+    await deletePost(id)
+    revalidatePath('/')
+  }
+
+  // ===== UI =====
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+  <main className="min-h-screen bg-gray-100">
+    <div className="mx-auto max-w-4xl px-4 py-6 grid grid-cols-[240px_1fr] gap-6">
+
+      {/* SIDEBAR */}
+      <aside className="bg-white rounded-xl p-4 h-fit">
+        <h1 className="text-xl font-bold mb-4 text-gray-900">Социальная сеть</h1>
+
+        {searchParams?.error && (
+          <p className="text-red-500 text-sm mb-3">
+            {searchParams.error}
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        )}
+
+        {!user && (
+          <div className="space-y-4">
+            <RegisterForm action={register} />
+            <LoginForm action={login} />
+          </div>
+        )}
+
+        {user && (
+          <div className="space-y-3">
+            <p className="text-sm text-gray-700">
+              Вы вошли как <b>{user.login}</b>
+            </p>
+
+            <form action={logoutAction}>
+              <button className="w-full rounded-md bg-red-500 text-white py-2">
+                Выйти
+              </button>
+            </form>
+          </div>
+        )}
+      </aside>
+
+      {/* FEED */}
+      <section className="space-y-6">
+
+        {/* CREATE POST */}
+        {user && (
+          <form
+            action={createPost}
+            className="bg-white rounded-xl p-4 flex gap-3"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+            <input
+              name="content"
+              placeholder="Что нового?"
+              className="flex-1 text-gray-900 border rounded-md px-3 py-2"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <button className="bg-blue-600 text-white px-4 rounded-md">
+              Опубликовать
+            </button>
+          </form>
+        )}
+
+        {/* POSTS */}
+        {posts.map(post => (
+          <article
+            key={post.id}
+            className="bg-white rounded-xl p-4 space-y-2 text-yellow-500"
           >
-            Documentation
-          </a>
-        </div>
-      </main>
+            <div className="flex justify-between items-center">
+              <b>{post.login}</b>
+
+              {user?.id === post.userId && (
+                <form action={removePost}>
+                  <input type="hidden" name="id" value={post.id} />
+                  <button className="text-gray-400 hover:text-red-500">
+                    ❌
+                  </button>
+                </form>
+              )}
+            </div>
+
+            <p className="text-gray-800">
+              {post.content}
+            </p>
+          </article>
+        ))}
+
+      </section>
     </div>
-  );
+  </main>
+)
+
 }
