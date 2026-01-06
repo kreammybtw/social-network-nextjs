@@ -72,7 +72,9 @@ export default async function Home({
     'use server'
 
     const currentUser = await getCurrentUser()
-    if (!currentUser) redirect('/?error=Войдите в аккаунт')
+    if (!currentUser || currentUser.id == null) {
+      redirect('/?error=Войдите в аккаунт')
+    }
 
     const content = formData.get('content')?.toString()
     if (!content || content.trim() === '') return
@@ -85,7 +87,7 @@ export default async function Home({
     'use server'
 
     const currentUser = await getCurrentUser()
-    if (!currentUser) redirect('/')
+    if (!currentUser || currentUser.id == null) redirect('/')
 
     const id = Number(formData.get('id'))
     const post = posts.find(p => p.id === id)
