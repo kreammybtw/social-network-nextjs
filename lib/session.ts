@@ -41,7 +41,9 @@ export async function getCurrentUser() {
     .where(eq(users.id, session.userId))
     .then(res => res[0])
 
-  return user ?? null
+  if (!user || user.id == null) return null
+
+  return user
 }
 
 export async function logout() {

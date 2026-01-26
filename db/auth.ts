@@ -10,10 +10,17 @@ export async function loginUser(login: string, password: string) {
     .where(eq(users.login, login))
     .then(res => res[0])
 
-  if (!user) {
+  if (!user || !user.passwordHash) {
     return {
       ok: false,
       error: 'Такого аккаунта не существует',
+    }
+  }
+
+  if (!password) {
+    return {
+      ok: false,
+      error: 'Неверный пароль',
     }
   }
 
