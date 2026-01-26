@@ -143,7 +143,6 @@ export default async function Home({
         {/* FEED */}
         <section className="space-y-6">
 
-          {/* CREATE POST */}
           {user && (
             <form
               action={createPost}
@@ -160,10 +159,9 @@ export default async function Home({
             </form>
           )}
 
-          {/* POSTS */}
           {posts.map(post => (
             <article
-              key={post.id}
+              key={String(post.id)}
               className="bg-white rounded-xl p-4 space-y-2 text-yellow-500"
             >
               <div className="flex justify-between items-center">
@@ -171,7 +169,11 @@ export default async function Home({
 
                 {user?.id === post.userId && (
                   <form action={removePost}>
-                    <input type="hidden" name="id" value={String(post.id)} />
+                    <input
+                      type="hidden"
+                      name="id"
+                      value={String(post.id)}
+                    />
                     <button className="text-gray-400 hover:text-red-500">
                       ❌
                     </button>
