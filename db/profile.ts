@@ -40,7 +40,7 @@ export async function updateProfile(data: {
     .orderBy(desc(profile.id))
     .limit(1)
 
-  if (!last[0]) return
+  if (!last[0] || last[0].id == null) return
 
   await db
     .update(profile)
